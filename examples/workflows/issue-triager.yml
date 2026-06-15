@@ -1,0 +1,36 @@
+name: Issue Triager
+
+on:
+  issues:
+    # opened/reopened: first triage. edited: re-triage when a human changes the body.
+    types: [opened, edited, reopened]
+  issue_comment:
+    # created: author replies. edited: author ticks the improve box / answer proposals.
+    types: [created, edited]
+
+concurrency:
+  # One triage per issue at a time; don't cancel an in-flight run (it may be mid-write).
+  group: issue-triager-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  triage:
+    # Skip PR threads (issue_comment fires for both) and skip bot/self events — the loop
+    # guard in the profile is the primary de-dup, this is belt-and-braces against self-trigger.
+    if: >-
+      github.event.issue.pull_request == null
+      && github.event.sender.type != 'Bot'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      issues: write
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+      - uses: jjst/claude-issue-triager-action@v1
+        with:
+          issue_number: ${{ github.event.issue.number }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}

@@ -1,0 +1,80 @@
+name: "Claude Issue Triager"
+description: >-
+  Triage one GitHub issue with Claude: set type/area/readiness/effort/status labels,
+  surface similar issues, post a structured gate comment, and optionally tidy or rewrite
+  the body. Reads the consuming repo's own labels, templates, and CONTRIBUTING for vocabulary.
+author: "jjst"
+branding:
+  icon: tag
+  color: purple
+
+inputs:
+  issue_number:
+    description: "Issue number to triage (e.g. github.event.issue.number)."
+    required: true
+  claude_code_oauth_token:
+    description: "Claude Code OAuth token (from `claude setup-token`). Provide this OR anthropic_api_key."
+    required: false
+    default: ""
+  anthropic_api_key:
+    description: "Anthropic API key. Alternative to claude_code_oauth_token."
+    required: false
+    default: ""
+  model:
+    description: "Model id for the triage run."
+    required: false
+    default: "claude-opus-4-8"
+  max_turns:
+    description: "Maximum agent turns (hard ceiling on the run)."
+    required: false
+    default: "40"
+  profile_url:
+    description: "URL shown in the triage comment footer so readers can find the profile."
+    required: false
+    default: "https://github.com/jjst/claude-issue-triager-action/blob/main/agent/issue-triager.md"
+
+runs:
+  using: composite
+  steps:
+    - name: Compose triage prompt
+      id: compose
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        ISSUE_NUMBER: ${{ inputs.issue_number }}
+        REPO: ${{ github.repository }}
+        PROFILE_URL: ${{ inputs.profile_url }}
+      run: |
+        set -euo pipefail
+        # Multiline-safe heredoc into GITHUB_OUTPUT: the full profile becomes the prompt,
+        # followed by a per-run addendum telling the agent which issue + where to read
+        # conventions from (the CONSUMER repo's workspace, already checked out).
+        {
+          echo "prompt<<__TRIAGE_EOF__"
+          cat "${ACTION_PATH}/agent/issue-triager.md"
+          printf '\n\n---\n\n## This run\n\n'
+          printf 'Repository: %s\n\n' "${REPO}"
+          printf 'Triage issue #%s. Fetch the issue, its current labels, its full comment ' "${ISSUE_NUMBER}"
+          printf 'thread, and its timeline (use `gh`). Treat THIS repository as the source of '
+          printf 'conventions: read `.github/labels.yml` for the canonical label set (fall back '
+          printf 'to `gh label list` if it is absent), `.github/ISSUE_TEMPLATE/` for the '
+          printf 'templates, and `CONTRIBUTING.md` if present for the readiness baseline. '
+          printf 'Ground every judgement in the actual code in the workspace.\n\n'
+          printf 'Use this URL in your gate-comment footer: %s\n' "${PROFILE_URL}"
+          echo "__TRIAGE_EOF__"
+        } >> "$GITHUB_OUTPUT"
+
+    - name: Run issue triager
+      uses: anthropics/claude-code-action@v1
+      env:
+        # Lets the agent's Bash tool use `gh` directly. claude-code-action also exposes
+        # GitHub via its MCP tools; the profile can use either.
+        GH_TOKEN: ${{ github.token }}
+      with:
+        claude_code_oauth_token: ${{ inputs.claude_code_oauth_token }}
+        anthropic_api_key: ${{ inputs.anthropic_api_key }}
+        prompt: ${{ steps.compose.outputs.prompt }}
+        claude_args: >-
+          --max-turns ${{ inputs.max_turns }}
+          --model ${{ inputs.model }}
+          --allowedTools "Bash,Read,Glob,Grep"

@@ -1,0 +1,60 @@
+# Canonical triage label set. The issue-triager applies these; sync-labels.yml keeps the
+# repo in sync. Shape: list of {name, color, description, aliases}; colours are 6-digit hex, no '#'.
+# Other label namespaces you use (component:*, agent:*, etc.) are deliberately NOT listed,
+# so a prune-style sync won't remove them.
+
+# --- Type (exactly one per issue; mirrors .github/ISSUE_TEMPLATE/) ---
+- name: enhancement
+  color: a2eeef
+  description: Task / implementation work (task.md template)
+- name: bug
+  color: d73a4a
+  description: Something behaves wrong (bug.md template)
+- name: discussion
+  color: d4c5f9
+  description: Idea / exploration, not yet actionable (discussion.md template)
+
+# --- Readiness (exactly one per issue) ---
+- name: ready-to-pull
+  color: 0e8a16
+  description: Scoped & specified enough for an unsupervised agent to take to a merged PR
+- name: needs-detail
+  color: fbca04
+  description: One clear deliverable but under-specified, or needs a human asset/decision
+- name: needs-shaping
+  color: d93f0b
+  description: Not yet actionable — ideation, an epic/bundle, blocked, or open design questions
+
+# --- Status (zero or one; orthogonal to readiness) ---
+- name: possibly-stale
+  color: ededed
+  description: Suspected outdated (premise already done/superseded) or long dormant — a human should re-check
+  aliases: [stale]
+
+# --- Effort (zero or one; only meaningful alongside ready-to-pull) ---
+- name: quickfix
+  color: c2e0c6
+  description: Small, self-contained, low-risk change — a quick PR; set only alongside ready-to-pull
+
+# --- Area (zero or more; uniform colour so the namespace groups) ---
+# >>> Downstream: REPLACE these with YOUR repo's real areas. The triager reads the descriptions as scopes. <<<
+- name: area:frontend
+  color: 1d76db
+  description: "UI layer: screens, components, state, styling"
+- name: area:backend
+  color: 1d76db
+  description: "Server/API: handlers, business logic, data access"
+- name: area:infra
+  color: 1d76db
+  description: CI/CD, deploy, dependency bumps, build tooling
+- name: area:docs
+  color: 1d76db
+  description: README, guides, ADRs, contributor docs
+- name: area:testing
+  color: 1d76db
+  description: Unit, integration, e2e, contract tests, CI gates
+  aliases: [testing]
+- name: area:security
+  color: 1d76db
+  description: Auth, secrets, access rules, abuse/rate-limiting, privacy
+  aliases: [security]
